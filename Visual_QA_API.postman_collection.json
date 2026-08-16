@@ -1,0 +1,648 @@
+{
+  "info": {
+    "name": "Visual QA AI Agent API",
+    "description": "Complete API collection for Visual QA AI Agent System - AI-powered visual quality assurance with Vision-LLM analysis, pixel comparison, and automated reporting.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_postman_id": "visual-qa-api-collection",
+    "version": "1.0.0"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "apiVersion",
+      "value": "v1",
+      "type": "string"
+    },
+    {
+      "key": "uploadId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "currentImageFilename",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "baselineImageFilename",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "htmlReportFilename",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "pdfReportFilename",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health & Info",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["health"]
+            },
+            "description": "Check if the API server is running"
+          },
+          "response": []
+        },
+        {
+          "name": "API Info",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "{{apiVersion}}"]
+            },
+            "description": "Get API version and available endpoints"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Upload",
+      "item": [
+        {
+          "name": "Upload - Current Sprint Mode",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const response = pm.response.json();",
+                  "    pm.collectionVariables.set('uploadId', response.uploadId);",
+                  "    pm.collectionVariables.set('currentImageFilename', response.files.currentImage);",
+                  "    console.log('Upload ID:', response.uploadId);",
+                  "    console.log('Current Image:', response.files.currentImage);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "mode",
+                  "value": "current-sprint",
+                  "type": "text"
+                },
+                {
+                  "key": "currentImage",
+                  "type": "file",
+                  "src": [],
+                  "description": "Upload a UI screenshot (PNG, JPEG, WebP)"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/upload",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "{{apiVersion}}", "upload"]
+            },
+            "description": "Upload image for current sprint analysis (checklist validation)"
+          },
+          "response": []
+        },
+        {
+          "name": "Upload - Regression Mode",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const response = pm.response.json();",
+                  "    pm.collectionVariables.set('uploadId', response.uploadId);",
+                  "    pm.collectionVariables.set('currentImageFilename', response.files.currentImage);",
+                  "    pm.collectionVariables.set('baselineImageFilename', response.files.baselineImage);",
+                  "    console.log('Upload ID:', response.uploadId);",
+                  "    console.log('Current Image:', response.files.currentImage);",
+                  "    console.log('Baseline Image:', response.files.baselineImage);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "mode",
+                  "value": "regression",
+                  "type": "text"
+                },
+                {
+                  "key": "regressionMode",
+                  "value": "hybrid",
+                  "type": "text",
+                  "description": "pixel | text | hybrid"
+                },
+                {
+                  "key": "currentImage",
+                  "type": "file",
+                  "src": [],
+                  "description": "Current UI screenshot"
+                },
+                {
+                  "key": "baselineImage",
+                  "type": "file",
+                  "src": [],
+                  "description": "Baseline UI screenshot"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/upload",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "{{apiVersion}}", "upload"]
+            },
+            "description": "Upload baseline and current images for regression testing"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Upload Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/upload/{{uploadId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "{{apiVersion}}", "upload", "{{uploadId}}"]
+            },
+            "description": "Get status of an upload by ID"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Analysis",
+      "item": [
+        {
+          "name": "Analyze - Current Sprint",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"current-sprint\",\n  \"currentImage\": \"{{currentImageFilename}}\",\n  \"checklist\": [\n    {\n      \"category\": \"Typography\",\n      \"criteria\": \"All headings use Inter font family with proper font weights\"\n    },\n    {\n      \"category\": \"Colors\",\n      \"criteria\": \"Primary button uses #0066cc background color\"\n    },\n    {\n      \"category\": \"Layout\",\n      \"criteria\": \"All form fields are properly aligned with 16px spacing\"\n    },\n    {\n      \"category\": \"Accessibility\",\n      \"criteria\": \"All interactive elements have sufficient color contrast (WCAG AA)\"\n    },\n    {\n      \"category\": \"Responsiveness\",\n      \"criteria\": \"Page layout adapts correctly to mobile viewport\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/analyze",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "{{apiVersion}}", "analyze"]
+            },
+            "description": "Analyze UI against checklist using Vision-LLM"
+          },
+          "response": []
+        },
+        {
+          "name": "Analyze - Regression (Pixel)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"regression\",\n  \"regressionMode\": \"pixel\",\n  \"currentImage\": \"{{currentImageFilename}}\",\n  \"baselineImage\": \"{{baselineImageFilename}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/analyze",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "{{apiVersion}}", "analyze"]
+            },
+            "description": "Compare images using pixel-level comparison (Resemble.js)"
+          },
+          "response": []
+        },
+        {
+          "name": "Analyze - Regression (Text)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"regression\",\n  \"regressionMode\": \"text\",\n  \"currentImage\": \"{{currentImageFilename}}\",\n  \"baselineImage\": \"{{baselineImageFilename}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/analyze",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "{{apiVersion}}", "analyze"]
+            },
+            "description": "Compare images using Vision-LLM text analysis"
+          },
+          "response": []
+        },
+        {
+          "name": "Analyze - Regression (Hybrid)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"regression\",\n  \"regressionMode\": \"hybrid\",\n  \"currentImage\": \"{{currentImageFilename}}\",\n  \"baselineImage\": \"{{baselineImageFilename}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/analyze",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "{{apiVersion}}", "analyze"]
+            },
+            "description": "Compare images using both pixel comparison and Vision-LLM analysis"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Reports",
+      "item": [
+        {
+          "name": "Generate HTML Report",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const response = pm.response.json();",
+                  "    pm.collectionVariables.set('htmlReportFilename', response.filename);",
+                  "    console.log('HTML Report:', response.filename);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"current-sprint\",\n  \"findings\": [\n    {\n      \"id\": \"issue-1\",\n      \"severity\": \"high\",\n      \"category\": \"Typography\",\n      \"description\": \"Submit button text is using Arial instead of the required Inter font\",\n      \"confidence\": 0.95\n    },\n    {\n      \"id\": \"issue-2\",\n      \"severity\": \"medium\",\n      \"category\": \"Colors\",\n      \"description\": \"Primary button background color is #0055aa instead of #0066cc\",\n      \"confidence\": 0.88\n    },\n    {\n      \"id\": \"issue-3\",\n      \"severity\": \"low\",\n      \"category\": \"Layout\",\n      \"description\": \"Form field spacing is 14px instead of 16px\",\n      \"confidence\": 0.75\n    }\n  ],\n  \"score\": {\n    \"total\": 11,\n    \"critical\": 0,\n    \"high\": 5,\n    \"medium\": 3,\n    \"low\": 3,\n    \"counts\": {\n      \"critical\": 0,\n      \"high\": 1,\n      \"medium\": 1,\n      \"low\": 3\n    }\n  },\n  \"metadata\": {\n    \"visionModel\": \"llama-3.2-90b-vision-preview\",\n    \"checklistItems\": 5,\n    \"severityWeights\": {\n      \"critical\": 10,\n      \"high\": 5,\n      \"medium\": 3,\n      \"low\": 1\n    }\n  },\n  \"timestamp\": \"2026-08-15T10:30:00.000Z\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/reports/html",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "{{apiVersion}}", "reports", "html"]
+            },
+            "description": "Generate HTML report with AI-generated executive summary"
+          },
+          "response": []
+        },
+        {
+          "name": "Generate PDF Report",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const response = pm.response.json();",
+                  "    pm.collectionVariables.set('pdfReportFilename', response.filename);",
+                  "    console.log('PDF Report:', response.filename);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"htmlFilename\": \"{{htmlReportFilename}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/reports/pdf",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "{{apiVersion}}", "reports", "pdf"]
+            },
+            "description": "Generate PDF report from existing HTML report using Puppeteer"
+          },
+          "response": []
+        },
+        {
+          "name": "Download HTML Report",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/reports/{{htmlReportFilename}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "{{apiVersion}}", "reports", "{{htmlReportFilename}}"]
+            },
+            "description": "Download HTML report file"
+          },
+          "response": []
+        },
+        {
+          "name": "Download PDF Report",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/reports/{{pdfReportFilename}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "{{apiVersion}}", "reports", "{{pdfReportFilename}}"]
+            },
+            "description": "Download PDF report file"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Complete Workflows",
+      "item": [
+        {
+          "name": "Complete Flow - Current Sprint",
+          "item": [
+            {
+              "name": "1. Upload Image",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "if (pm.response.code === 201) {",
+                      "    const response = pm.response.json();",
+                      "    pm.collectionVariables.set('currentImageFilename', response.files.currentImage);",
+                      "}"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "mode",
+                      "value": "current-sprint",
+                      "type": "text"
+                    },
+                    {
+                      "key": "currentImage",
+                      "type": "file",
+                      "src": []
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/{{apiVersion}}/upload",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "{{apiVersion}}", "upload"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "2. Analyze Image",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"mode\": \"current-sprint\",\n  \"currentImage\": \"{{currentImageFilename}}\",\n  \"checklist\": [\n    {\"category\": \"Typography\", \"criteria\": \"All text uses Inter font\"},\n    {\"category\": \"Colors\", \"criteria\": \"Primary button uses #0066cc\"}\n  ]\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/{{apiVersion}}/analyze",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "{{apiVersion}}", "analyze"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "3. Generate HTML Report",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "if (pm.response.code === 201) {",
+                      "    const response = pm.response.json();",
+                      "    pm.collectionVariables.set('htmlReportFilename', response.filename);",
+                      "}"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "// Paste analysis result here"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/{{apiVersion}}/reports/html",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "{{apiVersion}}", "reports", "html"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "4. Generate PDF Report",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"htmlFilename\": \"{{htmlReportFilename}}\"\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/{{apiVersion}}/reports/pdf",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "{{apiVersion}}", "reports", "pdf"]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Complete Flow - Regression",
+          "item": [
+            {
+              "name": "1. Upload Images",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "if (pm.response.code === 201) {",
+                      "    const response = pm.response.json();",
+                      "    pm.collectionVariables.set('currentImageFilename', response.files.currentImage);",
+                      "    pm.collectionVariables.set('baselineImageFilename', response.files.baselineImage);",
+                      "}"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "mode",
+                      "value": "regression",
+                      "type": "text"
+                    },
+                    {
+                      "key": "regressionMode",
+                      "value": "hybrid",
+                      "type": "text"
+                    },
+                    {
+                      "key": "currentImage",
+                      "type": "file",
+                      "src": []
+                    },
+                    {
+                      "key": "baselineImage",
+                      "type": "file",
+                      "src": []
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/{{apiVersion}}/upload",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "{{apiVersion}}", "upload"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "2. Analyze Regression",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"mode\": \"regression\",\n  \"regressionMode\": \"hybrid\",\n  \"currentImage\": \"{{currentImageFilename}}\",\n  \"baselineImage\": \"{{baselineImageFilename}}\"\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/{{apiVersion}}/analyze",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "{{apiVersion}}", "analyze"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "3. Generate Reports",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "// Paste analysis result here"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/{{apiVersion}}/reports/html",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "{{apiVersion}}", "reports", "html"]
+                }
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
